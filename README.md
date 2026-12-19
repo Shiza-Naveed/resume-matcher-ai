@@ -40,6 +40,18 @@ seed=42 -> data/synthetic: {'candidates': 300, 'jobs': 60, 'outcomes': 1200}
 - Timestamps span Jan-Jun 2025 (Jan-Apr train, May val, Jun test); every `applied_at` is on or after its job's `created_at`.
 - `shortlisted` is noisy but correlated with required/preferred skill overlap.
 
+## Run the API
+
+```bash
+PYTHONPATH=src uvicorn matcher.api.main:app --reload     # Windows PowerShell: $env:PYTHONPATH="src"
+# Swagger UI: http://127.0.0.1:8000/docs
+curl http://127.0.0.1:8000/healthz
+curl -X POST http://127.0.0.1:8000/api/v1/match -H "Content-Type: application/json" \
+  -d '{"candidate_resume":"BSCS grad skilled in Python, SQL, FastAPI, Git...","candidate_years_exp":1.5,"job_title":"Junior AI Engineer","required_skills":["python","fastapi","sql","docker"],"preferred_skills":["pytest","redis"]}'
+```
+
+Limits (config/api_config.json): at most 100 skills per list, 50 KB resume text, 413 for bodies over 256 KB.
+
 ## Layout
 
 ```

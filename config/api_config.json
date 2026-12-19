@@ -1,0 +1,14 @@
+{
+  "limits": {
+    "max_skills": 100,
+    "max_skill_chars": 64,
+    "max_text_bytes": 51200,
+    "max_title_chars": 200,
+    "max_years_exp": 60,
+    "max_body_bytes": 262144
+  },
+  "title_min_years": {
+    "intern": 0, "junior": 1, "jr": 1, "associate": 1,
+    "mid": 3, "senior": 5, "sr": 5, "lead": 7, "staff": 8, "principal": 10
+  }
+}
