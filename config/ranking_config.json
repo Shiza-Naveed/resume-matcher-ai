@@ -1,0 +1,18 @@
+{
+  "model_version": "hybrid-v1.0",
+  "weights": {
+    "mandatory_skill_coverage": 0.55,
+    "preferred_skill_coverage": 0.20,
+    "text_similarity_cosine": 0.15,
+    "experience_alignment": 0.10
+  },
+  "mandatory_cap": {
+    "min_coverage": 0.50,
+    "max_score": 55.0
+  },
+  "tfidf": {
+    "sublinear_tf": true,
+    "ngram_range": [1, 2],
+    "stop_words": "english"
+  }
+}
