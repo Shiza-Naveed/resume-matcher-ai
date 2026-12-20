@@ -1,0 +1,25 @@
+{
+  "max_resume_chars": 50000,
+  "max_summary_chars": 500,
+  "max_step_chars": 300,
+  "max_steps": 5,
+  "generic_tip": "Build a small project that uses {skill} and write a short README explaining what you built.",
+  "upskilling_tips": {
+    "python": "Build a small command line tool in Python and add unit tests for it.",
+    "sql": "Practice joins and aggregations in SQL on a public dataset and keep the queries in a repo.",
+    "fastapi": "Build and document a small service with FastAPI, including request validation and tests.",
+    "docker": "Containerize one of your existing projects with Docker and document the run command in the README.",
+    "kubernetes": "Deploy a small app to a local Kubernetes cluster and write down each step.",
+    "aws": "Deploy a simple app on the AWS free tier and document the setup.",
+    "pytest": "Add a pytest test suite to an existing project and report its coverage.",
+    "react": "Build a small interactive app with React and deploy it.",
+    "typescript": "Rebuild a small project in TypeScript with strict typing enabled.",
+    "pandas": "Analyze a public dataset with pandas and share the notebook.",
+    "scikit-learn": "Train and evaluate a classifier with scikit-learn on a public dataset.",
+    "pytorch": "Train a small neural network with PyTorch and log the results.",
+    "postgresql": "Design a small schema in PostgreSQL and write queries against it.",
+    "redis": "Add Redis caching to a small service and measure the speedup.",
+    "git": "Practice branching and pull requests with Git on a personal project.",
+    "tableau": "Build a dashboard in Tableau from a public dataset and describe the insights."
+  }
+}
