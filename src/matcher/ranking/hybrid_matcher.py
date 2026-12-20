@@ -70,6 +70,7 @@ class HybridMatcher:
         self.config = config or RankingConfig.load()
         self.normalizer = normalizer or get_default_normalizer()
         self._vectorizer: TfidfVectorizer | None = None
+        self._job_vectors: dict[str, object] = {}
 
     # ---- text similarity -------------------------------------------------
     def _new_vectorizer(self) -> TfidfVectorizer:
@@ -83,6 +84,7 @@ class HybridMatcher:
         vec = self._new_vectorizer()
         vec.fit([c for c in corpus if c and c.strip()])
         self._vectorizer = vec
+        self._job_vectors.clear()
         return self
 
     def text_similarity(self, resume_text: str, job_text: str) -> float:
@@ -92,7 +94,14 @@ class HybridMatcher:
         try:
             if vec is None:  # unfitted: fall back to fitting on this pair only
                 vec = self._new_vectorizer().fit([resume_text, job_text])
-            a, b = vec.transform([resume_text]), vec.transform([job_text])
+            a = vec.transform([resume_text])
+            b = self._job_vectors.get(job_text) if vec is self._vectorizer else None
+            if b is None:
+                b = vec.transform([job_text])
+                if vec is self._vectorizer:
+                    if len(self._job_vectors) >= 10_000:
+                        self._job_vectors.clear()
+                    self._job_vectors[job_text] = b
         except ValueError:  # empty vocabulary (e.g. only stop words)
             return 0.0
         return float(min(1.0, max(0.0, (a @ b.T).toarray()[0, 0])))

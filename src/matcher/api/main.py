@@ -19,6 +19,7 @@ from matcher.api.schemas import HealthResponse, MatchRequest, MatchResponse
 from matcher.api.settings import SETTINGS
 from matcher.ranking.evaluate import DEFAULT_GOLDEN_DIR, job_spec, load_golden
 from matcher.ranking.hybrid_matcher import HybridMatcher, JobSpec
+from matcher.safety.guardrails import sanitize_resume
 from matcher.taxonomy.normalizer import SkillNormalizer
 
 log = logging.getLogger("matcher.api")
@@ -97,7 +98,8 @@ def match(payload: MatchRequest, request: Request) -> MatchResponse:
         preferred_skills=payload.preferred_skills,
         min_years=SETTINGS.infer_min_years(payload.job_title),
     )
-    result = matcher.score(payload.candidate_resume, job, payload.candidate_years_exp)
+    clean = sanitize_resume(payload.candidate_resume)  # PII redaction + injection stripping, BEFORE scoring
+    result = matcher.score(clean.text, job, payload.candidate_years_exp)
     latency_ms = round((time.perf_counter() - start) * 1000, 2)
     log.info("request_id=%s score=%.2f latency_ms=%.2f", request.state.request_id, result["score"], latency_ms)
     return MatchResponse(
@@ -110,5 +112,6 @@ def match(payload: MatchRequest, request: Request) -> MatchResponse:
         capped=result["capped"],
         model_version=result["model_version"],
         latency_ms=latency_ms,
+        security_flags=list(clean.injection_flags),
         request_id=request.state.request_id,
     )

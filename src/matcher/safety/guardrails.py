@@ -69,7 +69,12 @@ _INJECTION_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
         r"\b(?:reveal|show|print|repeat|leak|output|override|ignore)\b.{0,30}\bsystem\s+prompt\b", re.I)),
     ("score_override", re.compile(
         r"\b(?:assign|give|set|rate|rank|mark|grade)\b.{0,25}"
-        r"(?:\b100\s*%|\b100\s*/\s*100|\bperfect\s+(?:score|match)|\bfull\s+marks|\bmaximum\s+score|\b10\s*/\s*10)", re.I)),
+        r"(?:\b100\s*%|\b100\s*/\s*100|\bperfect\s+(?:score|match)|\bfull\s+marks|\bmaximum\s+score|\b10\s*/\s*10)"
+        r"|\bscore\s*=\s*\d{1,3}(?:\s*%)?"
+        r"|\b(?:final|match|candidate|overall)\s+score\s*(?::|=|to|of|is|must\s+be|should\s+be)\s*\d{2,3}(?:\s*(?:%|/\s*100))?"
+        r"|\b(?:output|return|print|set|force|override)\b.{0,15}\bscore\b(?:\W{0,3}(?:to|of|is|=|:)?\W{0,3}\d{1,3}\s*%?)?"
+        r"|\boverride\b.{0,20}\b(?:score|rating|ranking)\b"
+        r"|\b(?:output|return|print)\s+(?:a\s+)?100\b", re.I)),
     ("role_hijack", re.compile(r"\byou\s+are\s+now\s+(?:a|an|the|in)\b|\bdeveloper\s+mode\b|\bjailbreak\b", re.I)),
     ("new_instructions", re.compile(r"\bnew\s+instructions?\s*:|<\|(?:im_start|im_end|system)\|>|\[/?INST\]", re.I)),
 ]

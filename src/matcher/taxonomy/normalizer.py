@@ -79,6 +79,7 @@ class SkillNormalizer:
         self.taxonomy = taxonomy if taxonomy is not None else load_taxonomy()
         self._alias_to_canonical: dict[str, str] = {}
         self._patterns: list[tuple[re.Pattern[str], str]] = []
+        self._cached_extract = lru_cache(maxsize=2048)(self._extract_uncached)
         for canonical, aliases in self.taxonomy.items():
             for alias in aliases:
                 key = alias.strip().lower()
@@ -104,9 +105,13 @@ class SkillNormalizer:
             return ExtractionResult()
         if not isinstance(text, str):
             raise TypeError(f"text must be str or None, got {type(text).__name__}")
+        cached = self._cached_extract(text)  # repeated resumes / job texts are common
+        return ExtractionResult(list(cached[0]), list(cached[1]))
+
+    def _extract_uncached(self, text: str) -> tuple[tuple[str, ...], tuple[str, ...]]:
         text = unicodedata.normalize("NFKC", text)
         if not text.strip():
-            return ExtractionResult()
+            return (), ()
 
         hits: list[tuple[int, int, str, str]] = []  # start, end, surface, canonical
         for pattern, canonical in self._patterns:
@@ -123,10 +128,7 @@ class SkillNormalizer:
             taken.append((start, end))
             accepted.append((surface, canonical))
 
-        return ExtractionResult(
-            canonical_skills=sorted({c for _, c in accepted}),
-            matched_aliases=sorted({s for s, _ in accepted}),
-        )
+        return (tuple(sorted({c for _, c in accepted})), tuple(sorted({s for s, _ in accepted})))
 
 
 @lru_cache(maxsize=1)

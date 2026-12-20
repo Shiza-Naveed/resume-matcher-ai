@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from matcher.ranking.evaluate import DEFAULT_GOLDEN_DIR, run
+from matcher.ranking.evaluate import DEFAULT_GOLDEN_DIR
 
 G = DEFAULT_GOLDEN_DIR
 
@@ -44,8 +44,8 @@ def test_label_mix_and_slice_requirements():
     assert {s["family"] for s in sl} == {"backend", "aiml", "frontend", "data"}
 
 
-def test_hybrid_beats_keyword_baseline_on_dev_and_holdout():
-    res = run()
+def test_hybrid_beats_keyword_baseline_on_dev_and_holdout(eval_results):
+    res = eval_results
     base, hyb = res["Baseline (keyword overlap)"], res["Hybrid matcher"]
     for split in ("dev", "holdout"):
         assert hyb[split]["ndcg@10"] > base[split]["ndcg@10"]
