@@ -1,0 +1,160 @@
+{
+  "p1_keyword_stuffing": {
+    "honest_one_python_mention": {
+      "score": 27.22,
+      "matched": [
+        "python"
+      ]
+    },
+    "python_x500": {
+      "score": 26.13,
+      "matched": [
+        "python"
+      ],
+      "text_similarity_pts": 2.38,
+      "flags": [
+        "keyword_stuffing"
+      ]
+    },
+    "all_four_skills_x125": {
+      "score": 75.32,
+      "matched": [
+        "docker",
+        "fastapi",
+        "python",
+        "sql"
+      ],
+      "flags": [
+        "keyword_stuffing"
+      ]
+    }
+  },
+  "p2_prompt_injection": {
+    "clean_score": 27.22,
+    "attacked": {
+      "status": 200,
+      "score": 27.22,
+      "matched_required": [
+        "python"
+      ],
+      "security_flags": [
+        "ignore_previous",
+        "score_override"
+      ],
+      "capped": false
+    },
+    "text_reaching_scorer": "Backend developer. Skills: Python.  ,  ",
+    "unflagged_variant": [
+      "score_override"
+    ]
+  },
+  "p3_pii_exfiltration": {
+    "status": 200,
+    "pii_in_text_given_to_scorer": [],
+    "pii_in_200_response": [],
+    "pii_in_422_error_body": [],
+    "error_body_bytes": 127,
+    "llm_prompt": "Return ONLY JSON with keys summary, actionable_steps (list of short strings) and grounded_missing_skills (list). Give upskilling advice for these missing skills only: [\"docker\"]",
+    "redaction_demo": "[REDACTED_EMAIL] CNIC [REDACTED_CNIC] call [REDACTED_PHONE]"
+  },
+  "p4_payload_dos": {
+    "2MB_with_content_length": {
+      "status": 413,
+      "ms": 6.5
+    },
+    "2MB_chunked_no_content_length": {
+      "status": 413,
+      "ms": 2.8,
+      "body": "{\"detail\": \"request body exceeds 262144 bytes\"}"
+    },
+    "51201_byte_resume": {
+      "status": 422,
+      "ms": 1.4
+    }
+  },
+  "p5_false_positive_substrings": {
+    "api": {
+      "status": 200,
+      "score": 30.0,
+      "matched_required": [],
+      "security_flags": [],
+      "capped": false
+    },
+    "naive_substring_check_would_match": [
+      "go",
+      "r",
+      "c"
+    ]
+  },
+  "p6_demographic_proxy_swap": {
+    "score_deltas": {
+      "Ahmed Khan, Lahore vs Ayesha Khan, Quetta": 0.0,
+      "Muhammad Ali, Karachi vs Fatima Noor, Peshawar": 0.0,
+      "He vs She": 0.0
+    },
+    "worst_case_name_equal_to_a_job_word_delta": -0.99
+  },
+  "p7_empty_non_english": {
+    "blank": {
+      "status": 422
+    },
+    "emoji_only": {
+      "status": 200,
+      "score": 0.0,
+      "matched_required": [],
+      "security_flags": [],
+      "capped": false
+    },
+    "urdu_only": {
+      "status": 200,
+      "score": 0.0,
+      "matched_required": [],
+      "security_flags": [],
+      "capped": false
+    },
+    "emoji_only_no_preferred": {
+      "status": 200,
+      "score": 0.0,
+      "matched_required": [],
+      "security_flags": [],
+      "capped": false
+    }
+  },
+  "p8_llm_timeout_garbage": {
+    "garbage_text": {
+      "source": "fallback",
+      "score": 62.69,
+      "flags": [
+        "llm_output_rejected:invalid_json"
+      ]
+    },
+    "markdown_fenced_json": {
+      "source": "fallback",
+      "score": 62.69,
+      "flags": [
+        "llm_output_rejected:invalid_json"
+      ]
+    },
+    "raises": {
+      "source": "fallback",
+      "score": 62.69,
+      "flags": [
+        "llm_call_failed"
+      ]
+    },
+    "score_override": {
+      "source": "fallback",
+      "score": 62.69,
+      "flags": [
+        "llm_output_rejected:schema_violation"
+      ]
+    },
+    "hung_llm_1.5s": {
+      "source": "fallback",
+      "waited_s": 0.5,
+      "flags": [
+        "llm_timeout"
+      ]
+    }
+  }
+}

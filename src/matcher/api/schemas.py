@@ -51,6 +51,7 @@ class MatchResponse(BaseModel):
     capped: bool = Field(description="True when the mandatory-skill cap (55.0) lowered the score.")
     model_version: str
     security_flags: list[str] = Field(default_factory=list, description="Prompt-injection flags raised (the offending text was stripped before scoring).")
+    warnings: list[str] = Field(default_factory=list, description="e.g. no_recognized_skills")
     latency_ms: float
     request_id: str
 

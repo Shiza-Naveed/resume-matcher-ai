@@ -13,8 +13,10 @@ import uuid
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from matcher.api.limits import BodyLimitMiddleware
 from matcher.api.schemas import HealthResponse, MatchRequest, MatchResponse
 from matcher.api.settings import SETTINGS
 from matcher.ranking.evaluate import DEFAULT_GOLDEN_DIR, job_spec, load_golden
@@ -54,23 +56,30 @@ app = FastAPI(
 )
 
 
+app.add_middleware(BodyLimitMiddleware, max_bytes=SETTINGS.max_body_bytes)
+
+
 @app.middleware("http")
 async def request_context(request: Request, call_next):
     rid = request.headers.get("x-request-id", "")
     rid = rid if _SAFE_REQUEST_ID.match(rid) else f"req_{uuid.uuid4().hex[:6]}"
     request.state.request_id = rid
-    try:
-        if int(request.headers.get("content-length", "0")) > SETTINGS.max_body_bytes:
-            resp = JSONResponse({"detail": f"request body exceeds {SETTINGS.max_body_bytes} bytes"}, status_code=413)
-            resp.headers["X-Request-ID"] = rid
-            return resp
-    except ValueError:
-        resp = JSONResponse({"detail": "invalid Content-Length header"}, status_code=400)
-        resp.headers["X-Request-ID"] = rid
-        return resp
     response = await call_next(request)
     response.headers["X-Request-ID"] = rid
     return response
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    """422 without echoing the offending input: FastAPI's default body repeats the submitted value,
+    which would send a candidate's CNIC/email straight back (and into any gateway log)."""
+    errors = []
+    for e in exc.errors():
+        loc = list(e["loc"])
+        if e["type"] == "extra_forbidden":  # the key NAME is client-supplied text too: do not reflect it
+            loc[-1] = "<unexpected field>"
+        errors.append({"type": e["type"], "loc": loc, "msg": e["msg"]})
+    return JSONResponse({"detail": errors}, status_code=422)
 
 
 @app.get("/healthz", response_model=HealthResponse, tags=["ops"], summary="Liveness and model version")
@@ -113,5 +122,6 @@ def match(payload: MatchRequest, request: Request) -> MatchResponse:
         model_version=result["model_version"],
         latency_ms=latency_ms,
         security_flags=list(clean.injection_flags),
+        warnings=result.get("warnings", []),
         request_id=request.state.request_id,
     )
