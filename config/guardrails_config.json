@@ -1,4 +1,8 @@
 {
+  "llm_timeout_seconds": 5,
+  "stuffing_min_count": 15,
+  "stuffing_min_share": 0.1,
+  "stuffing_min_tokens": 20,
   "max_resume_chars": 50000,
   "max_summary_chars": 500,
   "max_step_chars": 300,
@@ -21,5 +25,6 @@
     "redis": "Add Redis caching to a small service and measure the speedup.",
     "git": "Practice branching and pull requests with Git on a personal project.",
     "tableau": "Build a dashboard in Tableau from a public dataset and describe the insights."
-  }
+  },
+  "stuffing_max_repeats": 1
 }

@@ -13,7 +13,7 @@ VALID = {
     "preferred_skills": ["pytest"],
 }
 RESPONSE_KEYS = {"score", "matched_required", "missing_required", "matched_preferred", "missing_preferred",
-                 "breakdown", "capped", "model_version", "security_flags", "latency_ms", "request_id"}
+                 "breakdown", "capped", "model_version", "security_flags", "warnings", "latency_ms", "request_id"}
 
 
 @pytest.fixture(scope="module")

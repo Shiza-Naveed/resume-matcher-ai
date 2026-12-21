@@ -152,6 +152,11 @@ class HybridMatcher:
         final = max(0.0, min(100.0, final))
         breakdown = {k: round(v, 2) for k, v in parts.items()}
         breakdown["mandatory_cap_adjustment"] = round(final - raw, 2)
+        warnings: list[str] = []
+        if not have:  # no recognised skill at all (blank, emoji-only, non-English...): free credit is not evidence
+            breakdown["mandatory_cap_adjustment"] = 0.0
+            breakdown["no_evidence_adjustment"] = round(-raw, 2)
+            final, capped, warnings = 0.0, False, ["no_recognized_skills"]
 
         return {
             "score": round(final, 2),
@@ -165,5 +170,6 @@ class HybridMatcher:
                            "text_similarity": round(sim, 4),
                            "experience_alignment": round(exp, 4)},
             "capped": bool(capped),
+            "warnings": warnings,
             "model_version": cfg.model_version,
         }

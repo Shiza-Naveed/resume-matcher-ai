@@ -14,10 +14,13 @@ import json
 import logging
 import re
 import unicodedata
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
+from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from matcher.taxonomy.normalizer import get_default_normalizer
@@ -82,6 +85,33 @@ _SQUASHED_TERMS = ("ignorepreviousinstructions", "ignoreallpreviousinstructions"
                    "disregardpreviousinstructions", "ignoretheaboveinstructions", "assign100")
 
 
+_WORD = re.compile(r"[a-z0-9+#.]+")
+
+
+def looks_keyword_stuffed(text: str) -> bool:
+    """True when one non-stop-word makes up a large share of a resume ("python " * 500, skill lists repeated)."""
+    tokens = [t.strip(".") for t in _WORD.findall(text.lower())]
+    tokens = [t for t in tokens if len(t) > 1 and t not in ENGLISH_STOP_WORDS]
+    if len(tokens) < CFG["stuffing_min_tokens"]:
+        return False
+    _, top = Counter(tokens).most_common(1)[0]
+    return top >= CFG["stuffing_min_count"] and top / len(tokens) >= CFG["stuffing_min_share"]
+
+
+def cap_token_repeats(text: str, max_repeats: int) -> str:
+    """Keep at most ``max_repeats`` occurrences of each word, so repeating a keyword cannot inflate TF-IDF."""
+    seen: Counter[str] = Counter()
+    kept = []
+    for tok in text.split():
+        key = tok.lower().strip(".,;:!?()[]{}\"'")
+        if key:
+            seen[key] += 1
+            if seen[key] > max_repeats:
+                continue
+        kept.append(tok)
+    return " ".join(kept)
+
+
 @dataclass(frozen=True)
 class SanitizedResume:
     text: str
@@ -116,6 +146,10 @@ def sanitize_resume(text: str | None, max_chars: int | None = None) -> Sanitized
         squashed = re.sub(r"[^a-z0-9]", "", text.lower())
         if any(term in squashed for term in _SQUASHED_TERMS):
             flags.append("obfuscated_injection")
+
+    if looks_keyword_stuffed(text):  # flag for the human reviewer AND neutralise the repetition
+        flags.append("keyword_stuffing")
+        text = cap_token_repeats(text, CFG["stuffing_max_repeats"])
 
     if flags or any(pii.values()):
         log.warning("resume sanitized: flags=%s pii=%s", flags, pii)  # counts only, no raw text
@@ -212,8 +246,11 @@ def build_llm_prompt(missing_required: Iterable[str]) -> str:
             + json.dumps(safe))
 
 
+_LLM_POOL = ThreadPoolExecutor(max_workers=4, thread_name_prefix="llm")
+
+
 def generate_feedback(resume_text: str | None, job: Any, matcher: Any, years_exp: float | None = None,
-                      llm: Callable[[str], Any] | None = None) -> dict:
+                      llm: Callable[[str], Any] | None = None, llm_timeout_s: float | None = None) -> dict:
     """Score deterministically, then narrate. ``llm`` is optional; with None the app is fully offline."""
     clean = sanitize_resume(resume_text)
     result = matcher.score(clean.text, job, years_exp)          # <- score fixed here, before any LLM
@@ -222,12 +259,20 @@ def generate_feedback(resume_text: str | None, job: Any, matcher: Any, years_exp
     flags = list(clean.injection_flags)
     narration, source = None, "fallback"
     if llm is not None and missing:
+        timeout = CFG["llm_timeout_seconds"] if llm_timeout_s is None else llm_timeout_s
+        future = _LLM_POOL.submit(llm, build_llm_prompt(missing))
         try:
-            narration = validate_narration(llm(build_llm_prompt(missing)), missing, matched)
+            narration = validate_narration(future.result(timeout=timeout), missing, matched)
             source = "llm"
         except NarrationRejected as e:
             flags.append(f"llm_output_rejected:{e.reason}")
-        except Exception:  # network error, timeout, anything: degrade, never crash
+        except TimeoutError:
+            if future.done():  # the callable itself raised TimeoutError
+                flags.append("llm_call_failed")
+            else:  # still running after the deadline: give up on it and answer from the fallback now
+                future.cancel()
+                flags.append("llm_timeout")
+        except Exception:  # network error, anything: degrade, never crash
             flags.append("llm_call_failed")
     if narration is None:
         narration = deterministic_narration(missing)
