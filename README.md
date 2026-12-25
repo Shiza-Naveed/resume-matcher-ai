@@ -1,13 +1,11 @@
 # Smart Resume-to-Job Matching Assistant
 
-[![CI](https://github.com/YOUR-USERNAME/resume-matcher-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR-USERNAME/resume-matcher-ai/actions)
+[![CI](https://github.com/YOUR-USERNAME/resume-matcher-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/Shiza-Naveed/resume-matcher-ai/actions)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
 
 An **explainable** resume-to-job matcher. Instead of a black-box "64% match", every score comes with the skills that matched, the skills that are missing, and a point-by-point breakdown. It runs on a laptop CPU with **zero paid API keys**.
 
 > **Human-in-the-loop decision support.** This tool ranks and explains. It must never be used to automatically reject candidates; every hiring decision needs a human recruiter. See [MODEL_CARD.md](MODEL_CARD.md).
-
-**Demo (3-5 min walkthrough):** [paste your Loom or YouTube link here](#)
 
 ## Benchmark
 
