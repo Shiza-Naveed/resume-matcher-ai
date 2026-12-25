@@ -23,6 +23,7 @@ from typing import Any, Callable, Iterable
 from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
+from matcher.mode import get_mode
 from matcher.taxonomy.normalizer import get_default_normalizer
 
 log = logging.getLogger("matcher.safety")
@@ -257,6 +258,9 @@ def generate_feedback(resume_text: str | None, job: Any, matcher: Any, years_exp
     missing, matched = result["missing_required"], result["matched_required"]
 
     flags = list(clean.injection_flags)
+    if llm is not None and get_mode() == "deterministic_only":  # emergency switch: no generative layer at all
+        llm = None
+        flags.append("llm_disabled_by_mode")
     narration, source = None, "fallback"
     if llm is not None and missing:
         timeout = CFG["llm_timeout_seconds"] if llm_timeout_s is None else llm_timeout_s

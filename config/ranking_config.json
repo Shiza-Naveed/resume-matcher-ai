@@ -2,17 +2,21 @@
   "model_version": "hybrid-v1.0",
   "weights": {
     "mandatory_skill_coverage": 0.55,
-    "preferred_skill_coverage": 0.20,
+    "preferred_skill_coverage": 0.2,
     "text_similarity_cosine": 0.15,
-    "experience_alignment": 0.10
+    "experience_alignment": 0.1
   },
   "mandatory_cap": {
-    "min_coverage": 0.50,
+    "min_coverage": 0.5,
     "max_score": 55.0
   },
   "tfidf": {
     "sublinear_tf": true,
-    "ngram_range": [1, 2],
+    "ngram_range": [
+      1,
+      2
+    ],
     "stop_words": "english"
-  }
+  },
+  "deterministic_model_version": "deterministic-v1.0"
 }

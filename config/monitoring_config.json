@@ -1,0 +1,16 @@
+{
+  "alerts": {
+    "unknown_skill_rate": {
+      "threshold": 0.15, "window": "24h", "severity": "ticket",
+      "meaning": "share of requested job skills that the taxonomy cannot map; new frameworks are emerging"
+    },
+    "score_psi": {
+      "threshold": 0.20, "window": "24h vs 14-day baseline", "severity": "ticket",
+      "meaning": "population stability index of the 0-100 score distribution; the input population shifted"
+    },
+    "p95_latency_ms": {
+      "threshold": 200, "window": "5m", "severity": "page",
+      "meaning": "end-to-end p95 of POST /api/v1/match (target is 150 ms)"
+    }
+  }
+}

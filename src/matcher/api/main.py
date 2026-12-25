@@ -20,7 +20,8 @@ from matcher.api.limits import BodyLimitMiddleware
 from matcher.api.schemas import HealthResponse, MatchRequest, MatchResponse
 from matcher.api.settings import SETTINGS
 from matcher.ranking.evaluate import DEFAULT_GOLDEN_DIR, job_spec, load_golden
-from matcher.ranking.hybrid_matcher import HybridMatcher, JobSpec
+from matcher.mode import get_mode
+from matcher.ranking.hybrid_matcher import HybridMatcher, JobSpec, RankingConfig
 from matcher.safety.guardrails import sanitize_resume
 from matcher.taxonomy.normalizer import SkillNormalizer
 
@@ -28,8 +29,11 @@ log = logging.getLogger("matcher.api")
 _SAFE_REQUEST_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
-def build_matcher() -> HybridMatcher:
-    """Load taxonomy + config and fit TF-IDF once, on tuning (dev) data only."""
+def build_matcher(mode: str = "hybrid") -> HybridMatcher:
+    """Load taxonomy + config and fit TF-IDF once, on tuning (dev) data only.
+    deterministic_only skips the TF-IDF layer entirely (emergency rollback)."""
+    if mode == "deterministic_only":
+        return HybridMatcher(config=RankingConfig.load().deterministic(), normalizer=SkillNormalizer())
     matcher = HybridMatcher(normalizer=SkillNormalizer())
     try:
         g = load_golden(DEFAULT_GOLDEN_DIR)
@@ -41,8 +45,9 @@ def build_matcher() -> HybridMatcher:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    app.state.matcher = build_matcher()
-    log.info("model loaded: %s", app.state.matcher.config.model_version)
+    app.state.mode = get_mode()
+    app.state.matcher = build_matcher(app.state.mode)
+    log.info("model loaded: %s (mode=%s)", app.state.matcher.config.model_version, app.state.mode)
     yield
     app.state.matcher = None
 
@@ -110,7 +115,10 @@ def match(payload: MatchRequest, request: Request) -> MatchResponse:
     clean = sanitize_resume(payload.candidate_resume)  # PII redaction + injection stripping, BEFORE scoring
     result = matcher.score(clean.text, job, payload.candidate_years_exp)
     latency_ms = round((time.perf_counter() - start) * 1000, 2)
-    log.info("request_id=%s score=%.2f latency_ms=%.2f", request.state.request_id, result["score"], latency_ms)
+    skills = [*payload.required_skills, *payload.preferred_skills]
+    unknown = sum(1 for s in skills if matcher.normalizer.normalize_skill(s) is None)  # counts only, no skill text
+    log.info("request_id=%s score=%.2f latency_ms=%.2f mode=%s skills_total=%d skills_unknown=%d",
+             request.state.request_id, result["score"], latency_ms, request.app.state.mode, len(skills), unknown)
     return MatchResponse(
         score=result["score"],
         matched_required=result["matched_required"],

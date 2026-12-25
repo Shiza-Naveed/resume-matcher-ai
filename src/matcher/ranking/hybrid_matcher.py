@@ -31,6 +31,7 @@ class RankingConfig:
     cap_min_coverage: float
     cap_max_score: float
     tfidf: dict
+    deterministic_version: str = "deterministic-v1.0"
 
     @classmethod
     def load(cls, path: str | Path = DEFAULT_CONFIG_PATH) -> "RankingConfig":
@@ -48,7 +49,16 @@ class RankingConfig:
         if not 0.0 <= cap["min_coverage"] <= 1.0 or not 0.0 <= cap["max_score"] <= 100.0:
             raise ValueError("mandatory_cap out of range")
         return cls(raw["model_version"], {k: float(weights[k]) for k in _WEIGHT_KEYS},
-                   float(cap["min_coverage"]), float(cap["max_score"]), raw["tfidf"])
+                   float(cap["min_coverage"]), float(cap["max_score"]), raw["tfidf"],
+                   raw.get("deterministic_model_version", "deterministic-v1.0"))
+
+
+    def deterministic(self) -> "RankingConfig":
+        """Same rules with the learned text-similarity layer switched off; remaining weights renormalised to 1."""
+        w = {**self.weights, "text_similarity_cosine": 0.0}
+        total = sum(w.values())
+        return RankingConfig(self.deterministic_version, {k: v / total for k, v in w.items()},
+                             self.cap_min_coverage, self.cap_max_score, self.tfidf, self.deterministic_version)
 
 
 @dataclass(frozen=True)
@@ -137,7 +147,7 @@ class HybridMatcher:
 
         req_cov = self._coverage(have & req, req)
         pref_cov = self._coverage(have & pref, pref)
-        sim = self.text_similarity(resume_text, job.text)
+        sim = self.text_similarity(resume_text, job.text) if w["text_similarity_cosine"] > 0 else 0.0
         exp = self.experience_alignment(years_exp, job.min_years)
 
         parts = {

@@ -14,7 +14,7 @@ from statistics import mean
 from typing import Callable
 
 from matcher.ranking.baseline import keyword_overlap_score
-from matcher.ranking.hybrid_matcher import HybridMatcher, JobSpec
+from matcher.ranking.hybrid_matcher import HybridMatcher, JobSpec, RankingConfig
 from matcher.ranking.metrics import ndcg_at_k, precision_at_k
 
 DEFAULT_GOLDEN_DIR = Path(__file__).resolve().parents[3] / "data" / "golden" / "golden_v1"
@@ -52,11 +52,14 @@ def evaluate_split(pairs: list[dict], jobs: dict, scorer: Callable[[dict, dict],
     return {"precision@5": mean(p5), "ndcg@10": mean(n10)}
 
 
-def run(golden_dir: Path = DEFAULT_GOLDEN_DIR) -> dict[str, dict[str, dict[str, float]]]:
+def run(golden_dir: Path = DEFAULT_GOLDEN_DIR, mode: str = "hybrid") -> dict[str, dict[str, dict[str, float]]]:
     g = load_golden(golden_dir)
     jobs = g["jobs"]
-    matcher = HybridMatcher().fit([p["resume_text"] for p in g["dev"]] +
-                                  [job_spec(j).text for j in jobs.values()])
+    if mode == "deterministic_only":
+        matcher = HybridMatcher(config=RankingConfig.load().deterministic())
+    else:
+        matcher = HybridMatcher().fit([p["resume_text"] for p in g["dev"]] +
+                                      [job_spec(j).text for j in jobs.values()])
 
     def baseline(pair, job):
         return keyword_overlap_score(pair["resume_text"], job["title"] + ". " + job["description"])
@@ -65,7 +68,7 @@ def run(golden_dir: Path = DEFAULT_GOLDEN_DIR) -> dict[str, dict[str, dict[str, 
         return matcher.score(pair["resume_text"], job_spec(job), pair["years_exp"])["score"]
 
     return {name: {split: evaluate_split(g[split], jobs, fn) for split in ("dev", "holdout")}
-            for name, fn in (("Baseline (keyword overlap)", baseline), ("Hybrid matcher", hybrid))}
+            for name, fn in (("Baseline (keyword overlap)", baseline), ("Deterministic fallback" if mode == "deterministic_only" else "Hybrid matcher", hybrid))}
 
 
 def markdown_table(results: dict) -> str:
@@ -79,7 +82,9 @@ def markdown_table(results: dict) -> str:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--golden-dir", type=Path, default=DEFAULT_GOLDEN_DIR)
-    print(markdown_table(run(ap.parse_args().golden_dir)))
+    ap.add_argument("--mode", choices=["hybrid", "deterministic_only"], default="hybrid")
+    a = ap.parse_args()
+    print(markdown_table(run(a.golden_dir, a.mode)))
 
 
 if __name__ == "__main__":
